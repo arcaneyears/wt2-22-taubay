@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.local
+
+# Generated at runtime by lib/storage.js
+data/history.json
+
+# Uploaded files (used from the Final Project on)
+uploads/
+
+*.log
+npm-debug.log*
+.DS_Store

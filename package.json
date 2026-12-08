@@ -1,0 +1,18 @@
+{
+  "name": "wt2-22-taubay",
+  "version": "1.0.0",
+  "description": "Variant 22 - Plant Care and Smart Garden. Assignment 1: plain Node.js watering-need calculator.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "author": "Yersaiyn Taubay (252636)",
+  "license": "MIT",
+  "dependencies": {},
+  "engines": {
+    "node": ">=24"
+  }
+}
