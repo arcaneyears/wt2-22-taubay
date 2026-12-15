@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watering Calculator — Plant Care and Smart Garden</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Watering need calculator</h1>
+    <p class="subtitle">Variant 22 — Plant Care and Smart Garden</p>
+    <nav><a href="/">Calculator</a> · <a href="/about">About</a></nav>
+  </header>
+
+  <main>
+    {{errorSummary}}
+
+    <form method="POST" action="/calculate" novalidate>
+      <div class="field">
+        <label for="potVolumeL">Pot volume (litres)</label>
+        <input
+          type="number" id="potVolumeL" name="potVolumeL"
+          value="{{potVolumeL}}"
+          min="{{potMin}}" max="{{potMax}}" step="0.01"
+          required aria-describedby="potVolumeL-error">
+        <p class="hint">Between {{potMin}} and {{potMax}} L</p>
+        {{potVolumeLError}}
+      </div>
+
+      <div class="field">
+        <label for="plantType">Plant type</label>
+        <select id="plantType" name="plantType" required aria-describedby="plantType-error">
+          {{plantTypeOptions}}
+        </select>
+        <p class="hint">Water need per litre of pot: succulent 0.05 L · tropical 0.15 L · herb 0.2 L</p>
+        {{plantTypeError}}
+      </div>
+
+      <div class="field">
+        <label for="temperatureC">Air temperature (°C)</label>
+        <input
+          type="number" id="temperatureC" name="temperatureC"
+          value="{{temperatureC}}"
+          min="{{tempMin}}" max="{{tempMax}}" step="0.5"
+          required aria-describedby="temperatureC-error">
+        <p class="hint">Between {{tempMin}} and {{tempMax}} °C. Need rises 10% per full 5 °C above 20 °C</p>
+        {{temperatureCError}}
+      </div>
+
+      <div class="field">
+        <label for="location">Location</label>
+        <select id="location" name="location" required aria-describedby="location-error">
+          {{locationOptions}}
+        </select>
+        {{locationError}}
+      </div>
+
+      <div class="field field-check">
+        <input type="checkbox" id="rainExpected" name="rainExpected" value="true" {{rainChecked}}>
+        <label for="rainExpected">Rain is expected</label>
+        <p class="hint">Outdoor plants skip watering when rain is expected. Ignored for indoor plants.</p>
+      </div>
+
+      <button type="submit">Calculate</button>
+    </form>
+
+    <section class="api-note">
+      <h2>Same calculation as JSON</h2>
+      <p>
+        <code>GET /api/calculate?potVolumeL=5&amp;plantType=herb&amp;temperatureC=28&amp;location=indoor</code>
+      </p>
+      <p><a href="/api/history">View history as JSON</a> · <a href="/api/history.csv">Download CSV</a></p>
+    </section>
+  </main>
+
+  {{footer}}
+</body>
+</html>
