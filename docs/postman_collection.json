@@ -1,0 +1,154 @@
+{
+  "info": {
+    "name": "WT2 A1 — Variant 22 (Plant Care and Smart Garden)",
+    "description": "Yersaiyn Taubay · 252636. Requests are ordered as a defense walkthrough: happy path, validation, bypassing the browser form, then every error status code.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "1. Happy path — GET /api/calculate",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/calculate?potVolumeL=5&plantType=herb&temperatureC=28&location=indoor",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "calculate"],
+          "query": [
+            { "key": "potVolumeL", "value": "5" },
+            { "key": "plantType", "value": "herb" },
+            { "key": "temperatureC", "value": "28" },
+            { "key": "location", "value": "indoor" }
+          ]
+        },
+        "description": "200. 5 L herb at 28 C: 5 x 0.2 = 1.0 L, one full 5 C step above 20 so +10% -> 1100 mL every 4.5 days."
+      }
+    },
+    {
+      "name": "2. All errors at once — GET /api/calculate",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/calculate?potVolumeL=&plantType=cactus&temperatureC=99&location=orbit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "calculate"],
+          "query": [
+            { "key": "potVolumeL", "value": "" },
+            { "key": "plantType", "value": "cactus" },
+            { "key": "temperatureC", "value": "99" },
+            { "key": "location", "value": "orbit" }
+          ]
+        },
+        "description": "400. Four broken fields, four messages in one response. Note potVolumeL is EMPTY and comes back as 'required', not as a valid 0 — Number('') is 0, so the empty string is rejected before any conversion."
+      }
+    },
+    {
+      "name": "3. Bypass the browser form — POST /calculate",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "potVolumeL", "value": "-3" },
+            { "key": "plantType", "value": "cactus" },
+            { "key": "temperatureC", "value": "99" },
+            { "key": "location", "value": "indoor" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/calculate",
+          "host": ["{{baseUrl}}"],
+          "path": ["calculate"]
+        },
+        "description": "400. The HTML form has required/min/max, but Postman never runs them. This is why the server validates everything again. The response keeps the values that were sent, and the invalid plant type falls back to the placeholder instead of silently becoming a real option."
+      }
+    },
+    {
+      "name": "4. Wrong method — DELETE /about",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/about",
+          "host": ["{{baseUrl}}"],
+          "path": ["about"]
+        },
+        "description": "405. The path exists but only for GET. Check the Allow header in the response — it is derived from the route Map, so it cannot go out of sync."
+      }
+    },
+    {
+      "name": "5. Unknown path — GET /api/nope",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/nope",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "nope"]
+        },
+        "description": "404 as JSON because the path starts with /api/. The same miss on /nope returns an HTML page instead."
+      }
+    },
+    {
+      "name": "6. History — GET /api/history",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/history?limit=5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "history"],
+          "query": [{ "key": "limit", "value": "5" }]
+        },
+        "description": "200, newest first. Every calculation from the form and the API is appended to data/history.json."
+      }
+    },
+    {
+      "name": "7. Bad limit — GET /api/history?limit=0",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/history?limit=0",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "history"],
+          "query": [{ "key": "limit", "value": "0" }]
+        },
+        "description": "400. Allowed range is 1-100, default 20. Try 101, abc and 2.5 as well."
+      }
+    },
+    {
+      "name": "8. CSV export — GET /api/history.csv",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/history.csv",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "history.csv"]
+        },
+        "description": "200 text/csv with Content-Disposition: attachment. Bonus task."
+      }
+    },
+    {
+      "name": "9. Clear history — DELETE /api/history",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/history",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "history"]
+        },
+        "description": "204 with an empty body. 204 means success with nothing to return, so sending a body would be wrong."
+      }
+    }
+  ]
+}
