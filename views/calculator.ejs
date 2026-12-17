@@ -1,0 +1,70 @@
+<%- include('partials/header') %>
+
+<h1>Watering need calculator</h1>
+<p class="muted">The pure function from Assignment 1, unchanged — now behind an Express route.</p>
+
+<% if (result) { %>
+  <section class="result-card">
+    <p><span class="badge cat-<%= result.category %>"><%= labels[result.category] %></span></p>
+    <p class="result-headline">
+      <% if (result.skipped) { %>
+        No watering needed — rain is expected for this outdoor plant.
+      <% } else { %>
+        <%= result.waterMl %> mL every <%= result.intervalDays %> days
+      <% } %>
+    </p>
+    <dl class="detail-list">
+      <dt>Pot volume</dt><dd><%= values.potVolumeL %> L</dd>
+      <dt>Plant type</dt><dd><%= values.plantType %> (<%= plantTypes[values.plantType] %> L per L of pot)</dd>
+      <dt>Air temperature</dt><dd><%= values.temperatureC %> °C</dd>
+      <dt>Location</dt><dd><%= values.location %></dd>
+      <dt>Heat adjustment</dt><dd>+<%= Math.round((result.heatFactor - 1) * 100) %>%</dd>
+    </dl>
+  </section>
+<% } %>
+
+<form method="GET" action="/calculator" novalidate>
+  <div class="field">
+    <label for="potVolumeL">Pot volume (litres)</label>
+    <input type="number" id="potVolumeL" name="potVolumeL" required
+           min="<%= limits.potVolumeL.min %>" max="<%= limits.potVolumeL.max %>" step="0.01"
+           value="<%= values.potVolumeL || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="plantType">Plant type</label>
+    <select id="plantType" name="plantType" required>
+      <option value="" <%= values.plantType ? '' : 'selected' %> disabled>Choose a plant type</option>
+      <% Object.keys(plantTypes).forEach(function (type) { %>
+        <option value="<%= type %>" <%= values.plantType === type ? 'selected' : '' %>><%= type %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="temperatureC">Air temperature (°C)</label>
+    <input type="number" id="temperatureC" name="temperatureC" required
+           min="<%= limits.temperatureC.min %>" max="<%= limits.temperatureC.max %>" step="0.5"
+           value="<%= values.temperatureC === undefined ? '' : values.temperatureC %>">
+  </div>
+
+  <div class="field">
+    <label for="location">Location</label>
+    <select id="location" name="location" required>
+      <option value="" <%= values.location ? '' : 'selected' %> disabled>Choose a location</option>
+      <% ['indoor','outdoor'].forEach(function (place) { %>
+        <option value="<%= place %>" <%= values.location === place ? 'selected' : '' %>><%= place %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="field field-check">
+    <input type="checkbox" id="rainExpected" name="rainExpected" value="true"
+           <%= values.rainExpected ? 'checked' : '' %>>
+    <label for="rainExpected">Rain is expected</label>
+  </div>
+
+  <button type="submit">Calculate</button>
+</form>
+
+<%- include('partials/footer') %>
