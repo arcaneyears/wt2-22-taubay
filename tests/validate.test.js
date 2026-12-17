@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { validateInput, validateLimit } from '../lib/validate.js';
-import { renderFormPage } from '../lib/views.js';
 
 function valid(overrides = {}) {
   return {
@@ -100,17 +99,10 @@ test('limit defaults to 20 and enforces 1-100', () => {
   assert.equal(validateLimit('-5').ok, false);
 });
 
-test('an unknown enum value does not pre-select a real option', async () => {
-  const html = await renderFormPage({
-    values: { plantType: 'cactus', location: 'indoor' },
-    errors: { plantType: 'Plant type must be one of: succulent, tropical, herb' },
-  });
+test('an unknown enum value is rejected rather than coerced', () => {
+  const { ok, errors, values } = validateInput(valid({ plantType: 'cactus' }));
 
-  const selected = [...html.matchAll(/<option value="([^"]*)"[^>]*selected/g)].map(
-    (match) => match[1],
-  );
-
-  assert.ok(selected.includes(''));
-  assert.ok(!selected.includes('succulent'));
-  assert.ok(selected.includes('indoor'));
+  assert.equal(ok, false);
+  assert.match(errors.plantType, /succulent/);
+  assert.equal(values.plantType, undefined);
 });
