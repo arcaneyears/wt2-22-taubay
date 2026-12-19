@@ -55,8 +55,6 @@ h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
 .lead { font-size: 1.05rem; color: var(--muted); margin: 0 0 1.5rem; }
 .muted { color: var(--muted); font-size: .9rem; }
 
-/* forms */
-
 form { margin: 0 0 1.5rem; }
 
 .field { margin-bottom: 1.1rem; }
@@ -102,8 +100,6 @@ button:hover, .button:hover { filter: brightness(1.08); }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.25rem 0 0; }
 .actions form { margin: 0; }
 
-/* list page */
-
 .filters {
   display: grid;
   grid-template-columns: 1fr;
@@ -139,8 +135,6 @@ button:hover, .button:hover { filter: brightness(1.08); }
 .pagination a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .pagination .disabled { color: var(--line); }
 
-/* detail */
-
 .detail, .result-card {
   padding: 1.5rem;
   background: var(--surface);
@@ -153,8 +147,6 @@ button:hover, .button:hover { filter: brightness(1.08); }
 .detail-list dd { margin: 0 0 .8rem; font-weight: 600; word-break: break-word; }
 
 .result-headline { font-size: 1.25rem; font-weight: 700; margin: .5rem 0 0; }
-
-/* badges */
 
 .badge {
   display: inline-block;
@@ -171,8 +163,6 @@ button:hover, .button:hover { filter: brightness(1.08); }
 .cat-moderate { background: var(--moderate-bg); color: var(--moderate); }
 .cat-high     { background: var(--high-bg);     color: var(--high); }
 .cat-skip     { background: var(--skip-bg);     color: var(--skip); }
-
-/* messages */
 
 .flash {
   padding: .7rem 1rem;
@@ -200,15 +190,11 @@ button:hover, .button:hover { filter: brightness(1.08); }
 .error-page h1 { font-size: 4rem; color: var(--line); margin: 0; }
 .error-page .actions { justify-content: center; }
 
-/* home */
-
 .hero { margin-bottom: 2.5rem; }
 .features { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 .features > div { padding: 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .features p { margin: 0; color: var(--muted); font-size: .92rem; }
 code { background: #eceeea; padding: .1rem .35rem; border-radius: 4px; font-size: .88em; }
-
-/* footer */
 
 .site-footer {
   margin-top: 3rem;
