@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+
+<% if (message) { %>
+  <p class="flash" role="status"><%= message %></p>
+<% } %>
+
+<article class="detail">
+  <h1><%= plant.nickname %></h1>
+  <p class="species"><%= plant.species %></p>
+
+  <dl class="detail-list">
+    <dt>Location</dt><dd><%= plant.location %></dd>
+    <dt>Pot volume</dt><dd><%= plant.potVolumeL %> L</dd>
+    <dt>Sunlight</dt><dd><span class="badge sun-<%= plant.sunlight %>"><%= plant.sunlight %></span></dd>
+    <dt>Last watered</dt><dd><%= plant.lastWateredAt %></dd>
+    <% if (plant.notes) { %>
+      <dt>Notes</dt><dd><%= plant.notes %></dd>
+    <% } %>
+    <dt>Created</dt><dd><%= plant.createdAt %></dd>
+    <dt>Updated</dt><dd><%= plant.updatedAt %></dd>
+  </dl>
+
+  <div class="actions">
+    <a class="button" href="/plants/<%= plant.id %>/edit">Edit</a>
+    <form method="POST" action="/plants/<%= plant.id %>/delete"
+          data-confirm="Delete <%= plant.nickname %>?">
+      <button type="submit" class="danger">Delete</button>
+    </form>
+    <a class="button-secondary" href="/plants">Back to list</a>
+  </div>
+</article>
+
+<%- include('../partials/footer') %>

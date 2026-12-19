@@ -1,0 +1,122 @@
+[
+  {
+    "id": "182dec1e-2539-488b-a6b9-9ee32a79646c",
+    "nickname": "Monty",
+    "species": "Monstera deliciosa",
+    "location": "indoor",
+    "potVolumeL": 12,
+    "lastWateredAt": "2026-12-10",
+    "sunlight": "bright",
+    "notes": "Grown by Yersaiyn Taubay (252636) since first year.",
+    "createdAt": "2026-12-01T09:00:00.000Z",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "f8107fe1-8a08-4c03-b2ae-1935f36445d6",
+    "nickname": "Spike",
+    "species": "Echinocactus grusonii",
+    "location": "indoor",
+    "potVolumeL": 1.5,
+    "lastWateredAt": "2026-11-20",
+    "sunlight": "direct",
+    "notes": "Barely needs anything.",
+    "createdAt": "2026-12-02T09:00:00.000Z",
+    "updatedAt": "2026-12-02T09:00:00.000Z"
+  },
+  {
+    "id": "b1b3cb22-179b-407d-b83d-0a44099f9248",
+    "nickname": "Basil Jr",
+    "species": "Ocimum basilicum",
+    "location": "indoor",
+    "potVolumeL": 0.8,
+    "lastWateredAt": "2026-12-14",
+    "sunlight": "bright",
+    "notes": "Kitchen windowsill.",
+    "createdAt": "2026-12-03T09:00:00.000Z",
+    "updatedAt": "2026-12-03T09:00:00.000Z"
+  },
+  {
+    "id": "581440d2-7d16-428b-a5e8-3d05d7e1fff7",
+    "nickname": "Fernanda",
+    "species": "Nephrolepis exaltata",
+    "location": "indoor",
+    "potVolumeL": 6,
+    "lastWateredAt": "2026-12-12",
+    "sunlight": "low",
+    "notes": "Bathroom shelf, likes humidity.",
+    "createdAt": "2026-12-04T09:00:00.000Z",
+    "updatedAt": "2026-12-04T09:00:00.000Z"
+  },
+  {
+    "id": "5f9bf5b8-f2c6-449d-a771-946c8f8bd908",
+    "nickname": "Olive",
+    "species": "Olea europaea",
+    "location": "outdoor",
+    "potVolumeL": 35,
+    "lastWateredAt": "2026-12-05",
+    "sunlight": "direct",
+    "notes": "Balcony pot, wrapped for winter.",
+    "createdAt": "2026-12-05T09:00:00.000Z",
+    "updatedAt": "2026-12-05T09:00:00.000Z"
+  },
+  {
+    "id": "aec33643-6b1a-49e3-a8ae-5bfffc8d8485",
+    "nickname": "Rosemary",
+    "species": "Salvia rosmarinus",
+    "location": "outdoor",
+    "potVolumeL": 4,
+    "lastWateredAt": "2026-12-08",
+    "sunlight": "bright",
+    "notes": "",
+    "createdAt": "2026-12-06T09:00:00.000Z",
+    "updatedAt": "2026-12-06T09:00:00.000Z"
+  },
+  {
+    "id": "0cc53297-76a0-406c-a3c7-9515a77f1f97",
+    "nickname": "Aloe",
+    "species": "Aloe vera",
+    "location": "indoor",
+    "potVolumeL": 2.5,
+    "lastWateredAt": "2026-11-28",
+    "sunlight": "medium",
+    "notes": "Used for burns.",
+    "createdAt": "2026-12-07T09:00:00.000Z",
+    "updatedAt": "2026-12-07T09:00:00.000Z"
+  },
+  {
+    "id": "8090cb0c-9797-449e-ac33-4000758d8589",
+    "nickname": "Figaro",
+    "species": "Ficus lyrata",
+    "location": "indoor",
+    "potVolumeL": 18,
+    "lastWateredAt": "2026-12-11",
+    "sunlight": "medium",
+    "notes": "Dropped two leaves in November.",
+    "createdAt": "2026-12-08T09:00:00.000Z",
+    "updatedAt": "2026-12-08T09:00:00.000Z"
+  },
+  {
+    "id": "3f717cda-8362-4e64-b3d6-7220773b9f15",
+    "nickname": "Minty",
+    "species": "Mentha spicata",
+    "location": "outdoor",
+    "potVolumeL": 3,
+    "lastWateredAt": "2026-12-13",
+    "sunlight": "medium",
+    "notes": "Spreads fast, keep contained.",
+    "createdAt": "2026-12-09T09:00:00.000Z",
+    "updatedAt": "2026-12-09T09:00:00.000Z"
+  },
+  {
+    "id": "cffd6fa1-d0ed-4170-9f73-8498666be28e",
+    "nickname": "Succy",
+    "species": "Echeveria elegans",
+    "location": "indoor",
+    "potVolumeL": 0.5,
+    "lastWateredAt": "2026-11-15",
+    "sunlight": "bright",
+    "notes": "",
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "updatedAt": "2026-12-10T09:00:00.000Z"
+  }
+]

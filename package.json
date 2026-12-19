@@ -11,8 +11,14 @@
   },
   "author": "Yersaiyn Taubay (252636)",
   "license": "MIT",
-  "dependencies": {},
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
   }
 }
