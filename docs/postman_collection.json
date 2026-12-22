@@ -1,15 +1,151 @@
 {
   "info": {
-    "name": "WT2 A1 — Variant 22 (Plant Care and Smart Garden)",
-    "description": "Yersaiyn Taubay · 252636. Requests are ordered as a defense walkthrough: happy path, validation, bypassing the browser form, then every error status code.",
+    "name": "WT2 A2 — Variant 22 (Plant Care and Smart Garden)",
+    "description": "Yersaiyn Taubay · 252636. Ordered as a defense walkthrough.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" }
-  ],
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
   "item": [
     {
-      "name": "1. Happy path — GET /api/calculate",
+      "name": "1. List plants — GET /api/plants",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants?limit=50",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants"],
+          "query": [{ "key": "limit", "value": "50" }]
+        },
+        "description": "200. Same service as the HTML list page — only the last line of the controller differs (res.json instead of res.render)."
+      }
+    },
+    {
+      "name": "2. Search, filter and sort",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants?q=fern&sunlight=low&sort=nickname&order=asc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants"],
+          "query": [
+            { "key": "q", "value": "fern" },
+            { "key": "sunlight", "value": "low" },
+            { "key": "sort", "value": "nickname" },
+            { "key": "order", "value": "asc" }
+          ]
+        },
+        "description": "200. q matches nickname and species, case-insensitively."
+      }
+    },
+    {
+      "name": "3. Invalid sort value — 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants?sort=hack",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants"],
+          "query": [{ "key": "sort", "value": "hack" }]
+        },
+        "description": "400. An unknown sort field is rejected instead of silently ignored — the service only allows a fixed list."
+      }
+    },
+    {
+      "name": "4. Missing plant — 404 JSON",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants/no-such-id",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants", "no-such-id"]
+        },
+        "description": "404 as JSON because the path starts with /api/. The same miss on /plants/no-such-id returns an HTML error page. loadItem middleware produces this."
+      }
+    },
+    {
+      "name": "5. Create a plant — POST /plants (303)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "nickname", "value": "PostmanPlant" },
+            { "key": "species", "value": "Testus demonstratus" },
+            { "key": "location", "value": "indoor" },
+            { "key": "potVolumeL", "value": "4" },
+            { "key": "lastWateredAt", "value": "2026-12-14" },
+            { "key": "sunlight", "value": "medium" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/plants",
+          "host": ["{{baseUrl}}"],
+          "path": ["plants"]
+        },
+        "description": "303 See Other with a Location header. Post/Redirect/Get: refreshing the page after a POST would otherwise create a duplicate. Turn OFF 'Automatically follow redirects' in Postman settings to see the 303."
+      }
+    },
+    {
+      "name": "6. Duplicate nickname — 409 Conflict",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "nickname", "value": "monty" },
+            { "key": "species", "value": "Duplicate attempt" },
+            { "key": "location", "value": "indoor" },
+            { "key": "potVolumeL", "value": "3" },
+            { "key": "lastWateredAt", "value": "2026-12-14" },
+            { "key": "sunlight", "value": "low" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/plants",
+          "host": ["{{baseUrl}}"],
+          "path": ["plants"]
+        },
+        "description": "409. The business rule: nicknames are unique case-insensitively, so lowercase 'monty' collides with the seeded 'Monty'. It lives in the service, not the schema, because it has to read other records."
+      }
+    },
+    {
+      "name": "7. Bypass the browser form — every error at once",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "nickname", "value": "X" },
+            { "key": "species", "value": "" },
+            { "key": "location", "value": "mars" },
+            { "key": "potVolumeL", "value": "-3" },
+            { "key": "lastWateredAt", "value": "notadate" },
+            { "key": "sunlight", "value": "glow" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/plants",
+          "host": ["{{baseUrl}}"],
+          "path": ["plants"]
+        },
+        "description": "400. The HTML form has required/min/max, but Postman never runs them — that is why the server validates again. validate(schema) collects every broken field and calls next(err), which skips the controller entirely and jumps to the error handler."
+      }
+    },
+    {
+      "name": "8. Calculator from A1 — GET /api/calculate",
       "request": {
         "method": "GET",
         "header": [],
@@ -24,130 +160,20 @@
             { "key": "location", "value": "indoor" }
           ]
         },
-        "description": "200. 5 L herb at 28 C: 5 x 0.2 = 1.0 L, one full 5 C step above 20 so +10% -> 1100 mL every 4.5 days."
+        "description": "200. lib/calculator.js is unchanged from A1 — the Express route wraps it, it does not reimplement it. 1100 mL every 4.5 days."
       }
     },
     {
-      "name": "2. All errors at once — GET /api/calculate",
+      "name": "9. Unknown route — 404",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/api/calculate?potVolumeL=&plantType=cactus&temperatureC=99&location=orbit",
+          "raw": "{{baseUrl}}/api/nothing-here",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "calculate"],
-          "query": [
-            { "key": "potVolumeL", "value": "" },
-            { "key": "plantType", "value": "cactus" },
-            { "key": "temperatureC", "value": "99" },
-            { "key": "location", "value": "orbit" }
-          ]
+          "path": ["api", "nothing-here"]
         },
-        "description": "400. Four broken fields, four messages in one response. Note potVolumeL is EMPTY and comes back as 'required', not as a valid 0 — Number('') is 0, so the empty string is rejected before any conversion."
-      }
-    },
-    {
-      "name": "3. Bypass the browser form — POST /calculate",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
-        ],
-        "body": {
-          "mode": "urlencoded",
-          "urlencoded": [
-            { "key": "potVolumeL", "value": "-3" },
-            { "key": "plantType", "value": "cactus" },
-            { "key": "temperatureC", "value": "99" },
-            { "key": "location", "value": "indoor" }
-          ]
-        },
-        "url": {
-          "raw": "{{baseUrl}}/calculate",
-          "host": ["{{baseUrl}}"],
-          "path": ["calculate"]
-        },
-        "description": "400. The HTML form has required/min/max, but Postman never runs them. This is why the server validates everything again. The response keeps the values that were sent, and the invalid plant type falls back to the placeholder instead of silently becoming a real option."
-      }
-    },
-    {
-      "name": "4. Wrong method — DELETE /about",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/about",
-          "host": ["{{baseUrl}}"],
-          "path": ["about"]
-        },
-        "description": "405. The path exists but only for GET. Check the Allow header in the response — it is derived from the route Map, so it cannot go out of sync."
-      }
-    },
-    {
-      "name": "5. Unknown path — GET /api/nope",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/nope",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "nope"]
-        },
-        "description": "404 as JSON because the path starts with /api/. The same miss on /nope returns an HTML page instead."
-      }
-    },
-    {
-      "name": "6. History — GET /api/history",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/history?limit=5",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "history"],
-          "query": [{ "key": "limit", "value": "5" }]
-        },
-        "description": "200, newest first. Every calculation from the form and the API is appended to data/history.json."
-      }
-    },
-    {
-      "name": "7. Bad limit — GET /api/history?limit=0",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/history?limit=0",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "history"],
-          "query": [{ "key": "limit", "value": "0" }]
-        },
-        "description": "400. Allowed range is 1-100, default 20. Try 101, abc and 2.5 as well."
-      }
-    },
-    {
-      "name": "8. CSV export — GET /api/history.csv",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/history.csv",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "history.csv"]
-        },
-        "description": "200 text/csv with Content-Disposition: attachment. Bonus task."
-      }
-    },
-    {
-      "name": "9. Clear history — DELETE /api/history",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/history",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "history"]
-        },
-        "description": "204 with an empty body. 204 means success with nothing to return, so sending a body would be wrong."
+        "description": "404. The notFound middleware is registered after the routers, so it is only reached when nothing matched."
       }
     }
   ]
