@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <h1>Plant Care and Smart Garden</h1>
+  <p class="lead">
+    Keep track of every plant you own: the pot it lives in, how much light it gets
+    and when you last watered it. The watering calculator tells you how much water
+    a plant needs and how often.
+  </p>
+
+  <p class="actions">
+    <a class="button" href="/plants">Browse <%= total %> plants</a>
+    <a class="button-secondary" href="/calculator">Open the calculator</a>
+  </p>
+</section>
+
+<section class="features">
+  <div>
+    <h2>Track plants</h2>
+    <p>Add a plant with its species, pot volume, sunlight level and last watering date. Search, filter and sort the list.</p>
+  </div>
+  <div>
+    <h2>Calculate watering</h2>
+    <p>The calculator from Assignment 1, now an Express route: water per watering in millilitres and the interval in days.</p>
+  </div>
+  <div>
+    <h2>JSON API</h2>
+    <p>Read-only endpoints under <code>/api</code> return the same data as the pages, in JSON.</p>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
