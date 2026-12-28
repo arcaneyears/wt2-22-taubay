@@ -1,0 +1,463 @@
+{
+  "info": {
+    "name": "WT2 A3 — Variant 22 (Plant Care and Smart Garden)",
+    "description": "Yersaiyn Taubay · 252636. Run top to bottom: request 2 stores plantId in a collection variable and the later requests reuse it.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "plantId", "value": "" },
+    { "key": "gardenId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 GET /api/gardens — store gardenId",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('body has a data array', () => pm.expect(body.data).to.be.an('array').that.is.not.empty);",
+              "pm.test('a garden has coordinates', () => {",
+              "  pm.expect(body.data[0]).to.have.property('latitude');",
+              "  pm.expect(body.data[0]).to.have.property('longitude');",
+              "});",
+              "pm.collectionVariables.set('gardenId', body.data[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/gardens", "host": ["{{baseUrl}}"], "path": ["api", "gardens"] }
+      }
+    },
+    {
+      "name": "02 POST /api/plants — create, store plantId",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Location header points at the new plant', () => {",
+              "  pm.expect(pm.response.headers.get('Location')).to.match(/^\\/api\\/plants\\/[0-9a-f-]{36}$/);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('the created row comes back', () => {",
+              "  pm.expect(body).to.have.property('id');",
+              "  pm.expect(body.nickname).to.eql('PostmanPlant');",
+              "  pm.expect(body.potVolumeL).to.eql(4.5);",
+              "});",
+              "pm.collectionVariables.set('plantId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gardenId\": \"{{gardenId}}\",\n  \"nickname\": \"PostmanPlant\",\n  \"species\": \"Testus postmanus\",\n  \"location\": \"indoor\",\n  \"potVolumeL\": 4.5,\n  \"lastWateredAt\": \"2026-12-14\",\n  \"sunlight\": \"medium\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/plants", "host": ["{{baseUrl}}"], "path": ["api", "plants"] }
+      }
+    },
+    {
+      "name": "03 GET /api/plants — list with data and meta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('shape is { data, meta }', () => {",
+              "  pm.expect(body.data).to.be.an('array');",
+              "  pm.expect(body.meta).to.have.all.keys('page', 'limit', 'total');",
+              "});",
+              "pm.test('rows are joined with the garden', () => pm.expect(body.data[0]).to.have.property('gardenName'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants?sort=nickname&order=asc&limit=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants"],
+          "query": [
+            { "key": "sort", "value": "nickname" },
+            { "key": "order", "value": "asc" },
+            { "key": "limit", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 GET /api/plants/:id — joined care logs",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('the plant carries its care logs', () => {",
+              "  pm.expect(body).to.have.property('careLogs');",
+              "  pm.expect(body.careLogs).to.be.an('array');",
+              "});",
+              "pm.test('the garden is joined in', () => pm.expect(body).to.have.property('gardenName'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/plants/{{plantId}}", "host": ["{{baseUrl}}"], "path": ["api", "plants", "{{plantId}}"] }
+      }
+    },
+    {
+      "name": "05 POST /api/plants/:id/care-logs — transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('the log row is returned', () => {",
+              "  pm.expect(body.action).to.eql('water');",
+              "  pm.expect(body.waterMl).to.eql(250);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"water\",\n  \"waterMl\": 250,\n  \"notes\": \"watered from Postman\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/plants/{{plantId}}/care-logs", "host": ["{{baseUrl}}"], "path": ["api", "plants", "{{plantId}}", "care-logs"] }
+      }
+    },
+    {
+      "name": "06 GET /api/plants/:id/care-logs",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('the watering we just created is there', () => {",
+              "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(body[0].action).to.eql('water');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/plants/{{plantId}}/care-logs", "host": ["{{baseUrl}}"], "path": ["api", "plants", "{{plantId}}", "care-logs"] }
+      }
+    },
+    {
+      "name": "07 PUT /api/plants/:id — update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('the change was applied', () => {",
+              "  pm.expect(body.location).to.eql('outdoor');",
+              "  pm.expect(body.potVolumeL).to.eql(9);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gardenId\": \"{{gardenId}}\",\n  \"nickname\": \"PostmanPlant\",\n  \"species\": \"Testus postmanus\",\n  \"location\": \"outdoor\",\n  \"potVolumeL\": 9,\n  \"lastWateredAt\": \"2026-12-15\",\n  \"sunlight\": \"bright\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/plants/{{plantId}}", "host": ["{{baseUrl}}"], "path": ["api", "plants", "{{plantId}}"] }
+      }
+    },
+    {
+      "name": "08 GET /api/reports/care-summary — JOIN + GROUP BY",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('rows carry the aggregates', () => {",
+              "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(body.data[0]).to.have.all.keys('garden', 'plant', 'careEvents', 'waterings', 'totalWaterMl', 'avgWaterMl', 'lastCareAt');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/reports/care-summary?from=2026-01-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reports", "care-summary"],
+          "query": [{ "key": "from", "value": "2026-01-01" }]
+        }
+      }
+    },
+    {
+      "name": "09 GET /api/external/weather — cleaned and cached",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const w = pm.response.json().weather;",
+              "pm.test('only the fields we need', () => pm.expect(Object.keys(w).length).to.be.at.most(10));",
+              "pm.test('a value computed on our server', () => pm.expect(w).to.have.property('rainExpected'));",
+              "pm.test('temperature is a number', () => pm.expect(w.temperatureC).to.be.a('number'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/external/weather?gardenId={{gardenId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "external", "weather"],
+          "query": [{ "key": "gardenId", "value": "{{gardenId}}" }]
+        }
+      }
+    },
+    {
+      "name": "10 NEGATIVE 400 — validation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('every broken field is listed', () => {",
+              "  pm.expect(body.error).to.eql('ValidationError');",
+              "  pm.expect(body.details).to.have.property('nickname');",
+              "  pm.expect(body.details).to.have.property('sunlight');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gardenId\": \"{{gardenId}}\",\n  \"nickname\": \"X\",\n  \"species\": \"\",\n  \"location\": \"mars\",\n  \"potVolumeL\": -3,\n  \"lastWateredAt\": \"not-a-date\",\n  \"sunlight\": \"glow\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/plants", "host": ["{{baseUrl}}"], "path": ["api", "plants"] }
+      }
+    },
+    {
+      "name": "11 NEGATIVE 400 — malformed uuid",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400, not 500', () => pm.response.to.have.status(400));",
+              "pm.test('no raw database message leaks', () => {",
+              "  pm.expect(pm.response.text()).to.not.include('invalid input syntax');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/plants/not-a-uuid", "host": ["{{baseUrl}}"], "path": ["api", "plants", "not-a-uuid"] }
+      }
+    },
+    {
+      "name": "12 NEGATIVE 404 — missing plant",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('json error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants/00000000-0000-4000-8000-000000000000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants", "00000000-0000-4000-8000-000000000000"]
+        }
+      }
+    },
+    {
+      "name": "13 NEGATIVE 409 — duplicate nickname",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('the message names the conflict', () => pm.expect(pm.response.json().message).to.match(/already exists/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gardenId\": \"{{gardenId}}\",\n  \"nickname\": \"postmanplant\",\n  \"species\": \"Lowercase duplicate\",\n  \"location\": \"indoor\",\n  \"potVolumeL\": 2,\n  \"lastWateredAt\": \"2026-12-14\",\n  \"sunlight\": \"low\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/plants", "host": ["{{baseUrl}}"], "path": ["api", "plants"] }
+      }
+    },
+    {
+      "name": "14 NEGATIVE 409 — delete a referenced garden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('the foreign key stopped it', () => pm.expect(pm.response.json().message).to.match(/referenced/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/gardens/{{gardenId}}", "host": ["{{baseUrl}}"], "path": ["api", "gardens", "{{gardenId}}"] }
+      }
+    },
+    {
+      "name": "15 NEGATIVE 400 — unknown sort column",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('the sort whitelist rejected it', () => pm.expect(pm.response.json().details).to.have.property('sort'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/plants?sort=id;DROP TABLE plants",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "plants"],
+          "query": [{ "key": "sort", "value": "id;DROP TABLE plants" }]
+        }
+      }
+    },
+    {
+      "name": "16 NEGATIVE 502/504 — switch baseUrl to the broken one",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 502 or 504', () => pm.expect(pm.response.code).to.be.oneOf([502, 504]));",
+              "pm.test('the upstream failure is mapped, not a 500', () => {",
+              "  pm.expect(pm.response.code).to.not.eql(500);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/external/weather?latitude=51.17&longitude=71.45",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "external", "weather"],
+          "query": [
+            { "key": "latitude", "value": "51.17" },
+            { "key": "longitude", "value": "71.45" }
+          ]
+        },
+        "description": "Set OPEN_METEO_URL in .env to an unreachable host (for example https://localhost:9/forecast) and restart the server, then run this request."
+      }
+    },
+    {
+      "name": "17 DELETE /api/plants/:id — clean up",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));",
+              "pm.test('no body', () => pm.expect(pm.response.text()).to.be.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/plants/{{plantId}}", "host": ["{{baseUrl}}"], "path": ["api", "plants", "{{plantId}}"] }
+      }
+    }
+  ]
+}
