@@ -212,3 +212,6 @@ code { background: #eceeea; padding: .1rem .35rem; border-radius: 4px; font-size
   .detail-list { grid-template-columns: 10rem 1fr; }
   .features { grid-template-columns: repeat(3, 1fr); }
 }
+
+.care-log { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
+.care-log li { padding: .5rem .7rem; background: var(--bg); border-radius: 8px; font-size: .9rem; }
