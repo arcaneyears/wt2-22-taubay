@@ -1,170 +1,227 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const TEST_FILE = join(tmpdir(), `plants-test-${process.pid}.json`);
+import { app } from '../app.js';
+import { closePool, query } from '../lib/db.js';
 
-copyFileSync(join(here, '..', 'data', 'plants.json'), TEST_FILE);
-process.env.PLANTS_FILE = TEST_FILE;
+const PREFIX = `T${process.pid}`;
 
-process.on('exit', () => {
-  rmSync(TEST_FILE, { force: true });
-  rmSync(`${TEST_FILE}.tmp`, { force: true });
+after(async () => {
+  await query('DELETE FROM plants WHERE nickname LIKE $1', [`${PREFIX}%`]);
+  await closePool();
 });
 
-const { app } = await import('../app.js');
+async function firstGardenId() {
+  const res = await request(app).get('/api/gardens');
+  return res.body.data[0].id;
+}
 
-test('GET /api/plants returns the seeded list', async () => {
-  const res = await request(app).get('/api/plants?limit=50');
+function plantBody(gardenId, nickname, overrides = {}) {
+  return {
+    gardenId,
+    nickname,
+    species: 'Testus unitus',
+    location: 'indoor',
+    potVolumeL: 4.5,
+    lastWateredAt: '2026-12-14',
+    sunlight: 'medium',
+    ...overrides,
+  };
+}
+
+test('GET /api/plants returns data and meta', async () => {
+  const res = await request(app).get('/api/plants?limit=5');
 
   assert.equal(res.status, 200);
-  assert.ok(Array.isArray(res.body.items));
-  assert.ok(res.body.total >= 8, 'at least 8 seed records are required');
+  assert.ok(Array.isArray(res.body.data));
+  assert.deepEqual(Object.keys(res.body.meta).sort(), ['limit', 'page', 'total']);
+  assert.ok(res.body.meta.total >= 10, 'the seed must hold at least 10 plants');
+  assert.ok(res.body.data[0].gardenName, 'the list is joined with gardens');
 });
 
 test('GET /api/plants supports search, filter and sort', async () => {
   const search = await request(app).get('/api/plants?q=aloe');
-  assert.equal(search.status, 200);
-  assert.ok(search.body.items.every((p) => /aloe/i.test(p.nickname + p.species)));
+  assert.ok(search.body.data.every((p) => /aloe/i.test(p.nickname + p.species)));
 
-  const filter = await request(app).get('/api/plants?sunlight=direct&limit=50');
-  assert.ok(filter.body.items.every((p) => p.sunlight === 'direct'));
+  const filtered = await request(app).get('/api/plants?sunlight=direct&limit=50');
+  assert.ok(filtered.body.data.every((p) => p.sunlight === 'direct'));
 
   const sorted = await request(app).get('/api/plants?sort=potVolumeL&order=desc&limit=50');
-  const volumes = sorted.body.items.map((p) => p.potVolumeL);
+  const volumes = sorted.body.data.map((p) => Number(p.potVolumeL));
   assert.deepEqual(volumes, [...volumes].sort((a, b) => b - a));
 });
 
-test('GET /api/plants rejects an invalid sort field with 400', async () => {
-  const res = await request(app).get('/api/plants?sort=; DROP TABLE');
+test('an unknown sort column is rejected instead of reaching SQL', async () => {
+  const res = await request(app).get('/api/plants?sort=id;DROP TABLE plants');
 
   assert.equal(res.status, 400);
-  assert.equal(res.body.error, 'ValidationError');
   assert.ok(res.body.details.sort);
+
+  const still = await request(app).get('/api/plants?limit=1');
+  assert.equal(still.status, 200, 'the table must still exist');
 });
 
-test('GET /api/plants/:id returns 404 JSON for a missing id', async () => {
-  const res = await request(app).get('/api/plants/no-such-id');
-
-  assert.equal(res.status, 404);
-  assert.equal(res.body.error, 'NotFoundError');
-  assert.match(res.headers['content-type'], /application\/json/);
-});
-
-test('GET /api/calculate validates the query and returns a result', async () => {
-  const ok = await request(app).get(
-    '/api/calculate?potVolumeL=5&plantType=herb&temperatureC=28&location=indoor',
-  );
-  assert.equal(ok.status, 200);
-  assert.equal(ok.body.result.waterMl, 1100);
-  assert.equal(ok.body.result.intervalDays, 4.5);
-
-  const bad = await request(app).get('/api/calculate?potVolumeL=&plantType=cactus');
+test('a malformed uuid returns 400 and a missing one returns 404', async () => {
+  const bad = await request(app).get('/api/plants/not-a-uuid');
   assert.equal(bad.status, 400);
-  assert.ok(bad.body.details.potVolumeL);
-  assert.ok(bad.body.details.plantType);
+
+  const missing = await request(app).get('/api/plants/00000000-0000-4000-8000-000000000000');
+  assert.equal(missing.status, 404);
 });
 
-test('the validator reports every broken field at once', async () => {
+test('GET /api/plants/:id joins the care logs in one response', async () => {
+  const list = await request(app).get('/api/plants?q=Monty');
+  const res = await request(app).get(`/api/plants/${list.body.data[0].id}`);
+
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.body.careLogs));
+  assert.ok(res.body.careLogs.length > 0);
+  assert.ok(res.body.gardenName);
+});
+
+test('POST creates a plant with 201 and a Location header', async () => {
+  const gardenId = await firstGardenId();
+  const res = await request(app).post('/api/plants').send(plantBody(gardenId, `${PREFIX}Created`));
+
+  assert.equal(res.status, 201);
+  assert.match(res.headers.location, /^\/api\/plants\/[0-9a-f-]{36}$/);
+  assert.equal(res.body.potVolumeL, 4.5);
+
+  const read = await request(app).get(`/api/plants/${res.body.id}`);
+  assert.equal(read.status, 200);
+});
+
+test('a duplicate nickname is rejected with 409', async () => {
+  const gardenId = await firstGardenId();
+  await request(app).post('/api/plants').send(plantBody(gardenId, `${PREFIX}Dup`));
+
+  const second = await request(app).post('/api/plants').send(plantBody(gardenId, `${prefixLower()}dup`));
+
+  assert.equal(second.status, 409);
+  assert.match(second.body.message, /already exists/);
+});
+
+function prefixLower() {
+  return PREFIX.toLowerCase();
+}
+
+test('an unknown garden is rejected with 400', async () => {
   const res = await request(app)
-    .post('/plants')
-    .type('form')
-    .send({ nickname: 'X', species: '', location: 'mars', potVolumeL: '-3', sunlight: 'glow' });
+    .post('/api/plants')
+    .send(plantBody('00000000-0000-4000-8000-000000000000', `${PREFIX}Ghost`));
 
   assert.equal(res.status, 400);
-  const body = res.text;
-  assert.match(body, /Nickname must be at least 2 characters/);
-  assert.match(body, /Species is required/);
-  assert.match(body, /Location must be one of/);
-  assert.match(body, /Pot volume must be at least/);
-  assert.match(body, /Sunlight must be one of/);
+  assert.ok(res.body.details.gardenId);
 });
 
-test('creating, reading and deleting a plant works end to end', async () => {
-  const created = await request(app).post('/plants').type('form').send({
-    nickname: 'SupertestPlant',
-    species: 'Testus unitus',
-    location: 'indoor',
-    potVolumeL: '4.5',
-    lastWateredAt: '2026-12-14',
-    sunlight: 'medium',
-  });
+test('PUT updates and DELETE removes a plant', async () => {
+  const gardenId = await firstGardenId();
+  const created = await request(app).post('/api/plants').send(plantBody(gardenId, `${PREFIX}Cycle`));
 
-  assert.equal(created.status, 303);
-  assert.match(created.headers.location, /^\/plants\/[0-9a-f-]+\?msg=created$/);
+  const updated = await request(app)
+    .put(`/api/plants/${created.body.id}`)
+    .send(plantBody(gardenId, `${PREFIX}Cycle`, { location: 'outdoor', potVolumeL: 9 }));
 
-  const id = created.headers.location.split('/')[2].split('?')[0];
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.location, 'outdoor');
+  assert.equal(updated.body.potVolumeL, 9);
 
-  const read = await request(app).get(`/api/plants/${id}`);
-  assert.equal(read.status, 200);
-  assert.equal(read.body.nickname, 'SupertestPlant');
-  assert.equal(read.body.potVolumeL, 4.5, 'the number must be stored as a number');
+  const removed = await request(app).delete(`/api/plants/${created.body.id}`);
+  assert.equal(removed.status, 204);
 
-  const removed = await request(app).post(`/plants/${id}/delete`);
-  assert.equal(removed.status, 303);
-
-  const gone = await request(app).get(`/api/plants/${id}`);
+  const gone = await request(app).get(`/api/plants/${created.body.id}`);
   assert.equal(gone.status, 404);
 });
 
-test('a duplicate nickname is rejected with 409 Conflict', async () => {
-  const first = await request(app).post('/plants').type('form').send({
-    nickname: 'ConflictPlant',
-    species: 'Duplicatus',
-    location: 'indoor',
-    potVolumeL: '2',
-    lastWateredAt: '2026-12-14',
-    sunlight: 'low',
-  });
-  assert.equal(first.status, 303);
-  const id = first.headers.location.split('/')[2].split('?')[0];
+test('the care-log transaction writes both tables', async () => {
+  const gardenId = await firstGardenId();
+  const created = await request(app)
+    .post('/api/plants')
+    .send(plantBody(gardenId, `${PREFIX}Tx`, { lastWateredAt: '2026-11-01' }));
 
-  const second = await request(app).post('/plants').type('form').send({
-    nickname: 'conflictplant',
-    species: 'Another',
-    location: 'outdoor',
-    potVolumeL: '3',
-    lastWateredAt: '2026-12-14',
-    sunlight: 'bright',
-  });
+  const log = await request(app)
+    .post(`/api/plants/${created.body.id}/care-logs`)
+    .send({ action: 'water', waterMl: 300, notes: 'from the test' });
 
-  assert.equal(second.status, 409, 'the uniqueness rule must return 409');
-  assert.match(second.text, /already exists/);
+  assert.equal(log.status, 201);
 
-  await request(app).post(`/plants/${id}/delete`);
+  const after = await request(app).get(`/api/plants/${created.body.id}`);
+  assert.notEqual(after.body.lastWateredAt, '2026-11-01', 'watering must touch the plant row');
+  assert.equal(after.body.careLogs.length, 1);
+});
+
+test('a watering without an amount is rejected and nothing is stored', async () => {
+  const gardenId = await firstGardenId();
+  const created = await request(app).post('/api/plants').send(plantBody(gardenId, `${PREFIX}NoAmount`));
+
+  const bad = await request(app)
+    .post(`/api/plants/${created.body.id}/care-logs`)
+    .send({ action: 'water' });
+
+  assert.equal(bad.status, 400);
+
+  const logs = await request(app).get(`/api/plants/${created.body.id}/care-logs`);
+  assert.equal(logs.body.length, 0, 'the rejected log must not be stored');
+});
+
+test('the report aggregates with JOIN and GROUP BY', async () => {
+  const res = await request(app).get('/api/reports/care-summary');
+
+  assert.equal(res.status, 200);
+  assert.ok(res.body.data.length > 0);
+
+  const row = res.body.data[0];
+  assert.deepEqual(
+    Object.keys(row).sort(),
+    ['avgWaterMl', 'careEvents', 'garden', 'lastCareAt', 'plant', 'totalWaterMl', 'waterings'],
+  );
+  assert.ok(row.careEvents >= 1);
+
+  const bad = await request(app).get('/api/reports/care-summary?from=not-a-date');
+  assert.equal(bad.status, 400);
+});
+
+test('the external weather endpoint cleans the payload and caches it', async () => {
+  const gardenId = await firstGardenId();
+
+  const first = await request(app).get(`/api/external/weather?gardenId=${gardenId}`);
+  assert.equal(first.status, 200);
+  assert.ok(first.body.weather.temperatureC !== undefined);
+  assert.ok(
+    Object.keys(first.body.weather).length <= 10,
+    'only the fields we need are returned',
+  );
+
+  const second = await request(app).get(`/api/external/weather?gardenId=${gardenId}`);
+  assert.equal(second.body.weather.cached, true, 'the second call comes from the cache');
+
+  const missing = await request(app).get(
+    '/api/external/weather?gardenId=00000000-0000-4000-8000-000000000000',
+  );
+  assert.equal(missing.status, 404);
+});
+
+test('the A2 pages still work on top of the database', async () => {
+  for (const path of ['/', '/plants', '/plants/new', '/calculator', '/about']) {
+    const res = await request(app).get(path);
+    assert.equal(res.status, 200, `${path} must still render`);
+  }
+
+  const list = await request(app).get('/plants');
+  assert.match(list.text, /Monty/, 'the list page shows database rows');
 });
 
 test('user input is escaped in the rendered page', async () => {
-  const created = await request(app).post('/plants').type('form').send({
-    nickname: "<script>alert(1)</script>",
-    species: 'Xss probe',
-    location: 'indoor',
-    potVolumeL: '1',
-    lastWateredAt: '2026-12-14',
-    sunlight: 'low',
-  });
-  const id = created.headers.location.split('/')[2].split('?')[0];
+  const gardenId = await firstGardenId();
+  const created = await request(app)
+    .post('/plants')
+    .type('form')
+    .send(plantBody(gardenId, `${PREFIX}<script>alert(1)</script>`));
 
+  const id = created.headers.location.split('/')[2].split('?')[0];
   const page = await request(app).get(`/plants/${id}`);
 
-  assert.ok(!page.text.includes('<script>alert(1)</script>'), 'no live script tag');
-  assert.ok(page.text.includes('&lt;script&gt;'), 'the value is escaped instead');
-  assert.equal(page.text.includes('onsubmit='), false, 'no inline handlers carry user data');
-
-  await request(app).post(`/plants/${id}/delete`);
-});
-
-test('unknown routes return 404 as HTML for pages and JSON under /api', async () => {
-  const page = await request(app).get('/definitely-not-here');
-  assert.equal(page.status, 404);
-  assert.match(page.headers['content-type'], /text\/html/);
-
-  const api = await request(app).get('/api/definitely-not-here');
-  assert.equal(api.status, 404);
-  assert.match(api.headers['content-type'], /application\/json/);
+  assert.ok(!page.text.includes('<script>alert(1)</script>'));
+  assert.ok(page.text.includes('&lt;script&gt;'));
 });

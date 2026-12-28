@@ -1,4 +1,5 @@
 import * as plantsService from '../services/plants.service.js';
+import * as gardensRepository from '../models/gardens.repository.js';
 
 const MESSAGES = {
   created: 'Plant created',
@@ -13,6 +14,7 @@ function listQuery(req) {
 
 function emptyPlant() {
   return {
+    gardenId: '',
     nickname: '',
     species: '',
     location: '',
@@ -35,19 +37,21 @@ export async function listPage(req, res) {
 }
 
 export async function showPage(req, res) {
+  const plant = await plantsService.getByIdWithLogs(req.item.id);
   res.render('plants/show', {
-    title: req.item.nickname,
-    plant: req.item,
+    title: plant.nickname,
+    plant,
     message: MESSAGES[req.query.msg] ?? null,
   });
 }
 
-export function newPage(req, res) {
+export async function newPage(req, res) {
   res.render('plants/form', {
     title: 'New plant',
     mode: 'create',
     action: '/plants',
     values: emptyPlant(),
+    gardens: await gardensRepository.findAll(),
     errors: {},
     formError: null,
   });
@@ -59,6 +63,7 @@ export async function editPage(req, res) {
     mode: 'edit',
     action: `/plants/${req.item.id}`,
     values: req.item,
+    gardens: await gardensRepository.findAll(),
     errors: {},
     formError: null,
   });

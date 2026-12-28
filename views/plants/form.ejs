@@ -21,6 +21,17 @@
 
 <form method="POST" action="<%= action %>" novalidate>
   <div class="field">
+    <label for="gardenId">Garden</label>
+    <select id="gardenId" name="gardenId" required>
+      <option value="" <%= values.gardenId ? '' : 'selected' %> disabled>Choose a garden</option>
+      <% gardens.forEach(function (garden) { %>
+        <option value="<%= garden.id %>" <%= values.gardenId === garden.id ? 'selected' : '' %>><%= garden.name %> — <%= garden.city %></option>
+      <% }) %>
+    </select>
+    <% if (errors.gardenId) { %><p class="field-error"><%= errors.gardenId %></p><% } %>
+  </div>
+
+  <div class="field">
     <label for="nickname">Nickname</label>
     <input type="text" id="nickname" name="nickname" required minlength="2" maxlength="60"
            value="<%= values.nickname || '' %>">

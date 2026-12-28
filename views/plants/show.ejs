@@ -9,6 +9,7 @@
   <p class="species"><%= plant.species %></p>
 
   <dl class="detail-list">
+    <dt>Garden</dt><dd><%= plant.gardenName %> — <%= plant.gardenCity %></dd>
     <dt>Location</dt><dd><%= plant.location %></dd>
     <dt>Pot volume</dt><dd><%= plant.potVolumeL %> L</dd>
     <dt>Sunlight</dt><dd><span class="badge sun-<%= plant.sunlight %>"><%= plant.sunlight %></span></dd>
@@ -19,6 +20,21 @@
     <dt>Created</dt><dd><%= plant.createdAt %></dd>
     <dt>Updated</dt><dd><%= plant.updatedAt %></dd>
   </dl>
+
+  <% if (plant.careLogs && plant.careLogs.length) { %>
+    <h2>Care history</h2>
+    <ul class="care-log">
+      <% plant.careLogs.forEach(function (log) { %>
+        <li>
+          <span class="badge sun-<%= log.action === 'water' ? 'medium' : 'bright' %>"><%= log.action %></span>
+          <%= new Date(log.doneAt).toLocaleDateString('en-GB') %>
+          <% if (log.waterMl) { %> · <%= log.waterMl %> mL<% } %>
+          <% if (log.caretakerName) { %> · <%= log.caretakerName %><% } %>
+          <% if (log.notes) { %> — <%= log.notes %><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
 
   <div class="actions">
     <a class="button" href="/plants/<%= plant.id %>/edit">Edit</a>
